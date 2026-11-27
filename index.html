@@ -727,11 +727,23 @@
         color: #38bdf8 !important;
       }
 
-      .tray-tile {
+      .letter-tile {
         background: #1e293b !important;
         color: #38bdf8 !important;
         border: 2px solid #334155 !important;
         box-shadow: 0 3px 0 #0f172a !important;
+      }
+
+      .letter-tile.highlight {
+        background: #0369a1 !important;
+        color: #e0f2fe !important;
+        border-color: #38bdf8 !important;
+      }
+
+      .letter-tile.new-highlight {
+        background: #854d0e !important;
+        color: #fef08a !important;
+        border-color: #eab308 !important;
       }
 
       .word-card {
@@ -1762,6 +1774,7 @@
         }
       }
 
+      isTransitioning = false;
       currentItem = currentQueue[currentIndex];
       const wordText = (appMode === 'words') ? currentItem.word : currentItem.text;
       const isSentence = wordText.includes(' ') || wordText.length > 10;
@@ -1806,7 +1819,8 @@
             if (!lastWasSpace) {
               html += '<span style="color:#94a3b8;margin:0 2px;font-weight:400;">-</span>';
             }
-            html += `<span>${applyCasing(s)}</span>`;
+            const formattedSyl = (caseMode === 'capitalized' && !lastWasSpace) ? s : applyCasing(s);
+            html += `<span>${formattedSyl}</span>`;
             lastWasSpace = false;
           }
         }
@@ -1831,6 +1845,7 @@
     }
 
     /* Timer Logic */
+    let isTransitioning = false;
     function startTimer() {
       stopTimer();
       if (timerDuration <= 0) {
@@ -1840,6 +1855,9 @@
         return;
       }
 
+      if (!document.getElementById('timerText')) {
+        document.getElementById('timerClock').innerHTML = `<span>⏳</span><span id="timerText">${timerDuration}</span>s`;
+      }
       timeLeft = timerDuration;
       updateTimerUI();
 
@@ -1884,21 +1902,36 @@
       }
     }
 
+    function triggerVibrate(ms) {
+      if (window.AndroidBridge && window.AndroidBridge.vibrateDevice) {
+        window.AndroidBridge.vibrateDevice(Array.isArray(ms) ? ms[0] : ms);
+      } else if (navigator.vibrate) {
+        navigator.vibrate(ms);
+      }
+    }
+
     /* Handlers */
     function handleReadSuccess(e) {
       if (e) e.stopPropagation();
+      if (isTransitioning) return;
+      isTransitioning = true;
       stopTimer();
 
       AudioEngine.playSuccess();
       triggerConfetti();
 
-      if (navigator.vibrate) navigator.vibrate(50);
+      triggerVibrate(50);
 
       stars += 1;
       document.getElementById('starCount').textContent = stars;
       document.getElementById('settingsStarCount').textContent = stars;
 
       showToast("⭐ Harika Ömer Asaf! +1 Yıldız!");
+
+      if (currentItem && currentItem.isRetry) {
+        const idx = retryQueue.indexOf(currentItem);
+        if (idx !== -1) retryQueue.splice(idx, 1);
+      }
 
       currentIndex++;
       updateRetryPill();
@@ -1910,13 +1943,15 @@
     }
 
     function handleTimeout() {
+      if (isTransitioning) return;
+      isTransitioning = true;
       const card = document.getElementById('wordCard');
       card.classList.add('shake');
       setTimeout(() => card.classList.remove('shake'), 600);
 
       AudioEngine.playRetry();
 
-      if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+      triggerVibrate([40, 60, 40]);
 
       if (currentItem) {
         const retryItem = { ...currentItem, isRetry: true };
@@ -2084,8 +2119,10 @@
 
     function closeModal(id) {
       document.getElementById(id).classList.remove('open');
-      buildQueue();
-      showCurrentWord();
+      if (id === 'letterModal') {
+        buildQueue();
+        showCurrentWord();
+      }
     }
 
     function renderAlphabetGrid() {
@@ -2252,7 +2289,11 @@
         const regs = await navigator.serviceWorker.getRegistrations();
         await Promise.all(regs.map(r => r.unregister()));
       }
-      const cleanUrl = window.location.origin + window.location.pathname + '?v=' + Date.now();
+      if (window.location.protocol === 'file:') {
+        window.location.reload();
+        return;
+      }
+      const cleanUrl = window.location.href.split('?')[0] + '?v=' + Date.now();
       window.location.replace(cleanUrl);
     }
 

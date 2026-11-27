@@ -168,20 +168,40 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
     }
 
+    private static final int REQUEST_INSTALL_PERMISSION = 1001;
+    private File pendingApkFile = null;
+
+    private void evalUpdateError(final String msg) {
+        final String quoted = org.json.JSONObject.quote(msg != null ? msg : "Bilinmeyen hata");
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (mWebView != null && !isFinishing() && !isDestroyed()) {
+                    mWebView.evaluateJavascript("window.onUpdateDownloadError && window.onUpdateDownloadError(" + quoted + ");", null);
+                }
+            }
+        });
+    }
+
     private void startApkDownload(final String downloadUrl) {
         new Thread(new Runnable() {
             @Override
             public void run() {
+                HttpURLConnection connection = null;
+                InputStream input = null;
+                FileOutputStream output = null;
                 try {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            mWebView.evaluateJavascript("window.onUpdateDownloadProgress && window.onUpdateDownloadProgress(0, 'İndirme başlatılıyor...');", null);
+                            if (mWebView != null && !isFinishing() && !isDestroyed()) {
+                                mWebView.evaluateJavascript("window.onUpdateDownloadProgress && window.onUpdateDownloadProgress(0, 'İndirme başlatılıyor...');", null);
+                            }
                         }
                     });
 
                     URL url = new URL(downloadUrl);
-                    HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+                    connection = (HttpURLConnection) url.openConnection();
                     connection.setInstanceFollowRedirects(true);
                     connection.setConnectTimeout(15000);
                     connection.setReadTimeout(30000);
@@ -189,26 +209,29 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
                     // Yönlendirmeleri takip et (GitHub release asset redirect desteği)
                     int redirectCount = 0;
-                    while ((connection.getResponseCode() == HttpURLConnection.HTTP_MOVED_PERM ||
-                            connection.getResponseCode() == HttpURLConnection.HTTP_MOVED_TEMP ||
-                            connection.getResponseCode() == HttpURLConnection.HTTP_SEE_OTHER) && redirectCount < 5) {
+                    int status = connection.getResponseCode();
+                    while ((status == HttpURLConnection.HTTP_MOVED_PERM ||
+                            status == HttpURLConnection.HTTP_MOVED_TEMP ||
+                            status == HttpURLConnection.HTTP_SEE_OTHER ||
+                            status == 307 || status == 308) && redirectCount < 5) {
                         String newUrl = connection.getHeaderField("Location");
+                        URL base = connection.getURL();
                         connection.disconnect();
-                        connection = (HttpURLConnection) new URL(newUrl).openConnection();
+                        if (newUrl == null || newUrl.isEmpty()) {
+                            evalUpdateError("Geçersiz yönlendirme adresi");
+                            return;
+                        }
+                        URL resolved = new URL(base, newUrl);
+                        connection = (HttpURLConnection) resolved.openConnection();
                         connection.setConnectTimeout(15000);
                         connection.setReadTimeout(30000);
                         connection.connect();
+                        status = connection.getResponseCode();
                         redirectCount++;
                     }
 
-                    if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
-                        final int code = connection.getResponseCode();
-                        runOnUiThread(new Runnable() {
-                            @Override
-                            public void run() {
-                                mWebView.evaluateJavascript("window.onUpdateDownloadError && window.onUpdateDownloadError('İndirme hatası: HTTP " + code + "');", null);
-                            }
-                        });
+                    if (status != HttpURLConnection.HTTP_OK) {
+                        evalUpdateError("İndirme hatası: HTTP " + status);
                         return;
                     }
 
@@ -218,8 +241,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         apkFile.delete();
                     }
 
-                    InputStream input = connection.getInputStream();
-                    FileOutputStream output = new FileOutputStream(apkFile);
+                    input = connection.getInputStream();
+                    output = new FileOutputStream(apkFile);
 
                     byte[] data = new byte[8192];
                     long total = 0;
@@ -237,7 +260,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                                 runOnUiThread(new Runnable() {
                                     @Override
                                     public void run() {
-                                        mWebView.evaluateJavascript("window.onUpdateDownloadProgress && window.onUpdateDownloadProgress(" + percent + ", '%" + percent + "');", null);
+                                        if (mWebView != null && !isFinishing() && !isDestroyed()) {
+                                            mWebView.evaluateJavascript("window.onUpdateDownloadProgress && window.onUpdateDownloadProgress(" + percent + ", '%" + percent + "');", null);
+                                        }
                                     }
                                 });
                             }
@@ -245,28 +270,25 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     }
 
                     output.flush();
-                    output.close();
-                    input.close();
-                    connection.disconnect();
 
                     final File finalApk = apkFile;
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            mWebView.evaluateJavascript("window.onUpdateDownloadProgress && window.onUpdateDownloadProgress(100, 'Kuruluma hazır!');", null);
-                            promptInstallApk(finalApk);
+                            if (mWebView != null && !isFinishing() && !isDestroyed()) {
+                                mWebView.evaluateJavascript("window.onUpdateDownloadProgress && window.onUpdateDownloadProgress(100, 'Kuruluma hazır!');", null);
+                                promptInstallApk(finalApk);
+                            }
                         }
                     });
 
                 } catch (final Exception e) {
                     e.printStackTrace();
-                    runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            String err = e.getMessage() != null ? e.getMessage().replace("'", "\\'") : "Bilinmeyen hata";
-                            mWebView.evaluateJavascript("window.onUpdateDownloadError && window.onUpdateDownloadError('" + err + "');", null);
-                        }
-                    });
+                    evalUpdateError(e.getMessage());
+                } finally {
+                    try { if (output != null) output.close(); } catch (Exception ignored) {}
+                    try { if (input != null) input.close(); } catch (Exception ignored) {}
+                    if (connection != null) connection.disconnect();
                 }
             }
         }).start();
@@ -276,9 +298,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 if (!getPackageManager().canRequestPackageInstalls()) {
+                    pendingApkFile = apkFile;
                     Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
                     intent.setData(Uri.parse("package:" + getPackageName()));
-                    startActivity(intent);
+                    startActivityForResult(intent, REQUEST_INSTALL_PERMISSION);
+                    return;
                 }
             }
 
@@ -294,13 +318,21 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             startActivity(installIntent);
         } catch (final Exception e) {
             e.printStackTrace();
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    String err = e.getMessage() != null ? e.getMessage().replace("'", "\\'") : "Kurulum başlatılamadı";
-                    mWebView.evaluateJavascript("window.onUpdateDownloadError && window.onUpdateDownloadError('" + err + "');", null);
-                }
-            });
+            evalUpdateError(e.getMessage() != null ? e.getMessage() : "Kurulum başlatılamadı");
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_INSTALL_PERMISSION && pendingApkFile != null) {
+            File apk = pendingApkFile;
+            pendingApkFile = null;
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || getPackageManager().canRequestPackageInstalls()) {
+                promptInstallApk(apk);
+            } else {
+                evalUpdateError("Bilinmeyen uygulama yükleme izni verilmedi");
+            }
         }
     }
 

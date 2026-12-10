@@ -29,7 +29,7 @@ Okumayı yeni öğrenen bir çocuğun, yalnızca **öğrendiği harflerden oluş
 
 ---
 
-## Özellikler (v1.0.9)
+## Özellikler (v1.0.10)
 
 ### Okuma çalışması
 

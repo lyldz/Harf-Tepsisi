@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>Harf Tepsisi (v1.0.9) - Ömer Asaf</title>
+  <title>Harf Tepsisi (v1.0.10) - Ömer Asaf</title>
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -109,6 +109,24 @@
       color: #0284c7;
       letter-spacing: -0.5px;
       line-height: 1.1;
+    }
+
+    .brand-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 6px;
+    }
+
+    .brand-title-row .brand-title {
+      white-space: nowrap;
+    }
+
+    .brand-version {
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      opacity: 0.8;
     }
 
     .brand-subtitle {
@@ -711,6 +729,10 @@
         color: #38bdf8 !important;
       }
 
+      .brand-version {
+        color: #94a3b8;
+      }
+
       .stat-pill {
         background: #1e293b !important;
         border-color: rgba(56, 189, 248, 0.2) !important;
@@ -859,7 +881,10 @@
         <img src="icon.png" alt="Harf Tepsisi Logo" class="brand-logo-img">
       </div>
       <div>
-        <div class="brand-title">Harf Tepsisi</div>
+        <div class="brand-title-row">
+          <div class="brand-title">Harf Tepsisi</div>
+          <small class="brand-version" id="headerVersion"></small>
+        </div>
         <div class="brand-subtitle">
           <span>👦 Ömer Asaf</span>
           <span>•</span>
@@ -1061,7 +1086,7 @@
           <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <span style="font-size:13px; font-weight:700;">Mevcut Sürüm:</span>
-              <strong style="color:#0284c7;" id="currentVersionLabel">v1.0.9</strong>
+              <strong style="color:#0284c7;" id="currentVersionLabel"></strong>
             </div>
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <span style="font-size:13px; font-weight:700;">Durum:</span>
@@ -1108,7 +1133,7 @@
       <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:14px; padding:12px; margin:8px 0;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
           <span style="font-size:13px; font-weight:800; color:#166534;">Yeni Sürüm:</span>
-          <span class="pill" id="updateModalTag" style="background:#dcfce7; border-color:#86efac; color:#166534; font-size:13px; font-weight:900;">v1.0.9</span>
+          <span class="pill" id="updateModalTag" style="background:#dcfce7; border-color:#86efac; color:#166534; font-size:13px; font-weight:900;"></span>
         </div>
         <div id="updateModalNotes" style="font-size:12.5px; color:#1e293b; line-height:1.45; max-height:160px; overflow-y:auto; white-space:pre-wrap;">Müfredattaki 6 yeni harf (K, U, R, I, M, Ü) ve çalışma yaprakları eklendi!</div>
       </div>
@@ -2298,7 +2323,9 @@
     }
 
     /* GitHub Auto-Update Checker */
-    const CURRENT_VERSION = 'v1.0.9';
+    const CURRENT_VERSION = 'v1.0.10';
+    document.getElementById('headerVersion').textContent = CURRENT_VERSION;
+    document.getElementById('currentVersionLabel').textContent = CURRENT_VERSION;
     const GITHUB_REPO = 'lyldz/Harf-Tepsisi';
     let latestReleaseData = null;
 

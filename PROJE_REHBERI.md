@@ -1,6 +1,6 @@
 # Harf Tepsisi — Proje Rehberi & Mimari Dokümantasyonu
 
-> **Son Güncelleme:** 2026-12-01 • **Aktif Sürüm:** `v1.0.9` (`versionCode = 10`) • **Ana Dal:** `main` (`846473a`)
+> **Son Güncelleme:** 2026-12-10 • **Aktif Sürüm:** `v1.0.10` (`versionCode = 11`) • **Ana Dal:** `main` (`846473a`)
 
 ---
 
@@ -10,7 +10,7 @@
 
 ### Temel Çalışma Mantığı
 1. **Çift Hedefli Hibrit Yapı (Web PWA + Android WebView):**
-   - **PWA:** Kök dizindeki `index.html`, `manifest.json`, `sw.js` ve yerel `fonts/` dosyalarıyla statik olarak çalışır. `sw.js` (`CACHE_NAME = 'harf-tepsisi-v12'`) HTML gezintileri ve aynı kaynaklı GET istekleri için *network-first*, çevrimdışı durumda önbellek geri dönüşü uygular.
+   - **PWA:** Kök dizindeki `index.html`, `manifest.json`, `sw.js` ve yerel `fonts/` dosyalarıyla statik olarak çalışır. `sw.js` (`CACHE_NAME = 'harf-tepsisi-v13'`) HTML gezintileri ve aynı kaynaklı GET istekleri için *network-first*, çevrimdışı durumda önbellek geri dönüşü uygular.
    - **Android WebView:** `MainActivity.java`, `file:///android_asset/index.html` dosyasını tam ekran dikey (`Theme.NoTitleBar.Fullscreen`, `screenOrientation="portrait"`) modda açar.
 2. **MEB 2024 Okuma Motoru (`index.html`):**
    - Harf grupları: 1. Grup (`A-N-E-T-İ-L`), 2. Grup (`O-K-U-R-I-M`), 3. Grup (`Ü-...`); varsayılan aktif set `A, N, E, T, İ, L, O`.
@@ -31,7 +31,7 @@
 | Dosya / Klasör | Görev |
 |---|---|
 | `index.html` | Monolitik uygulama (CSS, açık/koyu tema, UI, MEB kelime/piramit sözlükleri, zamanlayıcı, aralıklı tekrar, Web Audio, konfeti, SW kaydı, GitHub güncelleyici). |
-| `sw.js` | Service Worker (`harf-tepsisi-v12`), çevrimdışı destekli *network-first* önbellek. |
+| `sw.js` | Service Worker (`harf-tepsisi-v13`), çevrimdışı destekli *network-first* önbellek. |
 | `manifest.json` | PWA manifesti (`standalone`, `portrait-primary`, ikon tanımları). |
 | `fonts/lexend-latin*.woff2` | Gömülü çevrimdışı `Lexend` değişken yazı tipi (Türkçe `ğ ş İ ı` destekli). |
 | `icon*.png` & `logo.png` | 3D ahşap harf tepsisi ve yıldız uygulama ikonları / başlık logosu. |
@@ -39,12 +39,12 @@
 ### B. Android Kabuğu (`android/`) & CI/CD
 | Dosya / Klasör | Görev |
 |---|---|
-| `android/app/build.gradle` | `applicationId = "com.omerasaf.harftepsisi"`, `minSdk 21`, `targetSdk/compileSdk 34`, JDK 17, Gradle 8.6, `v1.0.9` (`versionCode 10`). |
+| `android/app/build.gradle` | `applicationId = "com.omerasaf.harftepsisi"`, `minSdk 21`, `targetSdk/compileSdk 34`, JDK 17, Gradle 8.6, `v1.0.10` (`versionCode 11`). |
 | `android/app/src/main/AndroidManifest.xml` | `INTERNET`, `VIBRATE`, `REQUEST_INSTALL_PACKAGES` izinleri, dikey tam ekran `MainActivity` ve `FileProvider`. |
 | `android/app/src/main/java/com/omerasaf/harftepsisi/MainActivity.java` | Tam ekran WebView, Türkçe yerel `TextToSpeech`, `AndroidBridge` ve APK indirici/kurucu. |
 | `android/app/src/main/assets/` | Kök web dosyalarının APK içine gömülü kopyası (CI derlemesinde otomatik eşitlenir). |
 | `android/app/src/main/res/xml/file_paths.xml` | `FileProvider` iç/dış önbellek ve dosya yolları. |
-| `.github/workflows/build-apk.yml` | `main`/`master` push, `v*` tag ve `workflow_dispatch` üzerinde kök varlıkları `assets/` içine kopyalar, `gradle assembleDebug` ile APK üretir ve GitHub Release yayınlar. |
+| `.github/workflows/build-apk.yml` | `main`/`master` push, PR, `v*` tag ve `workflow_dispatch` üzerinde kök varlıkları `assets/` içine kopyalar, `gradle assembleDebug` ile APK üretir; PR dışında GitHub Release yayınlar. |
 
 ---
 
@@ -59,7 +59,6 @@
 ### Yarım Kalan / Yapılacak İşler
 - [ ] **Kalan MEB 2024 3. Grup+ Harfleri:** `S, B, Y, D, Ö, C, Z, Ç, G, Ş, P, H, V, Ğ, F, J` harfleri ile bunlara ait kelime ve piramit setlerinin eklenmesi.
 - [ ] **Kalıcı Release İmzası:** Şu an `assembleDebug` / `signingConfigs.debug` kullanılıyor; uzun vadeli güncellemeler için kalıcı release keystore (`KEYSTORE_BASE64`) eklenmesi.
-- [ ] **Yerel Varlık Senkronu:** Kök `sw.js` (`v12`) ile `android/app/src/main/assets/sw.js` (`v11`) arasındaki ufak farkın ve diğer varlıkların düzenli eşitlenmesi.
 
 ---
 
